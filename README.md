@@ -23,7 +23,7 @@ flowchart TB
 
 ## The five rules it is built on
 
-The design starts from five rules. Each one is a small piece of code.
+The design write-up is in [DESIGN.md](DESIGN.md). It starts from five rules, and each one is a small piece of code.
 
 ### 1. Code owns the path. The model makes the judgment calls.
 
