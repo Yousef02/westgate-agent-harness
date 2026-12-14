@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agent-harness",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agent-harness",
+      "database_id": "92cb16bf-23ff-4c22-a23d-12dd88a4c019",
+      // Local dev keeps its own database under this id.
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "workflows": [
+    { "name": "case-workflow", "binding": "CASE", "class_name": "CaseWorkflow" },
+    { "name": "vendor-order-workflow", "binding": "VENDOR_ORDER", "class_name": "VendorOrderWorkflow" }
+  ],
+  // The sweep: finds stale tasks, orphaned cases and undispatched email.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "MODEL": "claude-opus-5-5",
+    "MARGIN": "0.35",
+    "MARGIN_FLOOR": "0.15",
+    // How long each wait lasts before the task is marked stale and a person is asked.
+    "APPROVAL_TIMEOUT": "3 days",
+    "PO_TIMEOUT": "14 days",
+    "VENDOR_TIMEOUT": "7 days"
+  }
+}

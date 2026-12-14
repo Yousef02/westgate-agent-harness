@@ -1,0 +1,9 @@
+# Optional. The app runs with none of these. Copy to .dev.vars to set them for local runs.
+# For the deployed Worker, set each with `npx wrangler secret put NAME`.
+# Setting ADMIN_TOKEN turns sign-in on.
+# Password for the approval page (HTTP Basic auth, any username).
+ADMIN_TOKEN=change-me
+# Bearer token for POST /inbound.
+INBOUND_TOKEN=change-me-too
+# Optional. Without it the agent step falls back to a rule-based extractor.
+# ANTHROPIC_API_KEY=
