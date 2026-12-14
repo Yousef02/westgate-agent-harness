@@ -13,10 +13,10 @@ flowchart TB
     A["<b>Email arrives</b><br/>RFQ, PO, reply"] --> B["<b>Store, match</b><br/>Saved first"] --> C["<b>Agent step</b><br/>Model and tools"] --> D["<b>Approval</b><br/>By a person"] --> E["<b>Send</b><br/>Through outbox"]
     E -. "A PO or reply returns to the same case" .-> A
   end
-  steps --> R["<b>Case record: tasks, deadlines, event log</b><br/>Every step writes here. A scheduled sweep reads it to catch stale work."]
+  steps -- "Every step writes here" --> R["<b>Case record</b><br/>Tasks, deadlines, event log"]
 ```
 
-*One case through the harness · 5 steps, 1 approval*
+*One case through the harness · 5 steps, 1 approval. A scheduled sweep reads the case record to catch stale work.*
 
 ## How work comes in
 
