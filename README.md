@@ -9,39 +9,48 @@ This is a small harness that lets an agent do that work without anything going o
 The demo is open, with no sign-in. The data is fake, and outgoing mail is written to an outbox table instead of being sent.
 
 ```mermaid
-flowchart LR
-  A[RFQ email] --> B[Agent reads it]
-  B --> C[Code prices it]
-  C --> D{Person approves}
-  D --> E[Quote sent]
-  E --> F[PO email]
-  F --> G[One order per vendor]
-  G --> H{Person approves each}
-  H --> I[Orders sent and tracked]
-  I --> J[Delivered, case closed]
+flowchart TB
+  subgraph quote [1. Quote]
+    direction LR
+    A[RFQ email] --> B[Agent reads it] --> C[Code prices it] --> D{Person approves} --> E[Quote sent]
+  end
+  subgraph order [2. Order]
+    direction LR
+    F[PO email] --> G[One order per vendor] --> H{Person approves each} --> I[Sent and tracked] --> J[Delivered]
+  end
+  quote --> order
 ```
 
 ## The five rules it is built on
 
 The design starts from five rules. Each one is a small piece of code.
 
-**1. Code owns the path. The model makes the judgment calls.**
+### 1. Code owns the path. The model makes the judgment calls.
+
 The steps from RFQ to delivered parts are known in advance, so they are a fixed workflow that can be read and tested. The model works inside a step. It never decides which step comes next.
+
 In the code: [`src/workflows/case.ts`](src/workflows/case.ts) is one function, read top to bottom.
 
-**2. The model reads freely and can only propose.**
+### 2. The model reads freely and can only propose.
+
 It has four read tools (catalog, vendor prices, case history, delivery times) and three ways to finish: propose a quote, record a PO, or ask a person. Sending an email and placing an order are not tools. An email is untrusted text, so if the model is fooled, the worst result is a bad draft in front of a person.
+
 In the code: the tool list in [`src/agent.ts`](src/agent.ts).
 
-**3. Code does the arithmetic.**
+### 3. Code does the arithmetic.
+
 The model turns "the 20 mm sealed bearings" into a part number and a quantity. Code picks the cheapest vendor and applies the margin, so the same request always gets the same price.
+
 In the code: [`src/pricing.ts`](src/pricing.ts), 95 lines.
 
-**4. A person approves everything that goes out.**
+### 4. A person approves everything that goes out.
+
 That means every quote before it reaches a customer and every order before it reaches a vendor. A person also gets anything the agent is unsure about: an unknown part, an unclear quantity, a margin under the floor, an email that is not an RFQ. While it waits for a person, the workflow sleeps. That uses no compute and can last days.
+
 In the code: the `waitForEvent` calls in [`src/workflows/case.ts`](src/workflows/case.ts) and [`src/workflows/vendor.ts`](src/workflows/vendor.ts). The outbox is only written after them.
 
-**5. Nothing gets dropped.**
+### 5. Nothing gets dropped.
+
 One rule holds at all times: every open case has an open task, and every open task is waiting on the agent, a person or an outside party, with a deadline. Four things keep it true.
 
 | Mechanism | What it does |
@@ -50,6 +59,7 @@ One rule holds at all times: every open case has an open task, and every open ta
 | Idempotent steps | Intake is keyed by Message-ID, the workflow by case id, each outgoing email by its own key. A retry cannot send anything twice |
 | Waits expire | When a deadline passes, the task is marked stale and a person is asked. The case does not fail and does not wait forever |
 | Sweep | Every 5 minutes a job reads the tables and flags any task past its deadline, any open case with no open task, and any email that was stored but never started |
+
 
 In the code: the `tasks` table and [`src/sweep.ts`](src/sweep.ts).
 
